@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
+import html2canvas from "html2canvas";
 import {
   Heart, House, UsersRound, BriefcaseBusiness, Wallet, Compass,
   RotateCcw, Download, CheckCircle2
@@ -43,27 +44,33 @@ function App() {
 
   const downloadPDF = async () => {
     if (!allRated || !reportRef.current) return;
-    const canvas = await html2canvas(reportRef.current, {
-      scale: 2,
-      backgroundColor: "#ffffff",
-      useCORS: true,
-    });
-    const image = canvas.toDataURL("image/png");
-    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 12;
-    const imageWidth = pageWidth - margin * 2;
-    const imageHeight = (canvas.height * imageWidth) / canvas.width;
-    const fittedHeight = Math.min(imageHeight, pageHeight - margin * 2);
-    pdf.addImage(image, "PNG", margin, margin, imageWidth, fittedHeight);
-    pdf.save("ReHealth-ReBuild-Assessment.pdf");
+    try {
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+      });
+      const image = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 12;
+      // Scale proportionally so the report is never stretched or cropped
+      const ratio = Math.min((pageWidth - margin * 2) / canvas.width, (pageHeight - margin * 2) / canvas.height);
+      const imageWidth = canvas.width * ratio;
+      const imageHeight = canvas.height * ratio;
+      pdf.addImage(image, "PNG", (pageWidth - imageWidth) / 2, margin, imageWidth, imageHeight);
+      pdf.save("ReHealth-ReBuild-Assessment.pdf");
+    } catch (error) {
+      console.error("PDF generation failed", error);
+      window.alert("Sorry, we couldn't create your PDF. Please try again.");
+    }
   };
 
   return (
-    <main className="page-shell">
-      <header className="intro">
-        <p className="eyebrow">REHEALTH DADS</p>
+    <main className="page">
+      <header className="band band-white">
+      <div className="band-inner intro">
         <h1>The ReHealth ReBuild Assessment</h1>
         <p className="lead">Understand where you are and discover what deserves your attention.</p>
         <p className="intro-copy">
@@ -71,29 +78,26 @@ function App() {
           The ReHealth ReBuild Assessment gives you an opportunity to step back and reflect on how satisfied you feel
           across the six pillars of your life.
         </p>
+      </div>
       </header>
 
-      <section className="content-section" aria-labelledby="how-heading">
+      <section className="band band-warm" aria-labelledby="how-heading">
+      <div className="band-inner">
         <div className="section-heading">
-          <span className="section-kicker">YOUR PERSONAL CHECK-IN</span>
           <h2 id="how-heading">How the Assessment Works</h2>
           <p>
-            Select each pillar and rate your current level of satisfaction on a scale of 1 to 10, with 1 being not
-            at all satisfied and 10 being completely satisfied.
+            Select each pillar and rate how close you are to where you want to be on a scale of 1 to 10, with 1 being
+            far from where you want to be and 10 being exactly where you want to be.
           </p>
           <p>There are no right or wrong answers. Your ratings should reflect how you feel about each area of your life right now.</p>
         </div>
 
         <div className="assessment-panel">
           <div className="assessment-topline">
-            <div>
-              <span className="panel-label">YOUR SIX PILLARS</span>
-              <h3>Where would you place yourself today?</h3>
-            </div>
-            <span className="progress-count">{completedCount} / 6 rated</span>
+            <span className={`progress-count ${allRated ? "is-complete" : ""}`}>{completedCount} / 6 rated</span>
           </div>
 
-          <div className="pillar-grid">
+          <div className={`pillar-grid ${allRated ? "all-rated" : ""}`}>
             {pillars.map(({ name, Icon }) => {
               const rating = ratings[name];
               const selected = activePillar === name;
@@ -111,7 +115,7 @@ function App() {
                   <div className="pillar-content">
                     <Icon className="pillar-icon" strokeWidth={1.8} aria-hidden="true" />
                     <span className="pillar-name">{name}</span>
-                    <strong className={`pillar-rating ${rating ? "has-rating" : ""}`}>
+                    <strong key={rating ?? "none"} className={`pillar-rating ${rating ? "has-rating" : ""}`}>
                       {rating ?? "—"}
                     </strong>
                     <span className="pillar-caption">{rating ? "out of 10" : "Select to rate"}</span>
@@ -123,9 +127,8 @@ function App() {
 
           <div className="rating-control" aria-live="polite">
             <div className="rating-control-copy">
-              <span className="panel-label">ADJUST YOUR RATING</span>
               <h3>{activePillar}</h3>
-              <p>1 = Not at all satisfied <span aria-hidden="true">·</span> 10 = Completely satisfied</p>
+              <p>1: Far from where I want to be<br />10: Exactly where I want to be</p>
             </div>
             <div className="slider-area">
               <div className="slider-value" style={{ color: ratings[activePillar] ? getColour(ratings[activePillar]) : "#26364a" }}>
@@ -138,10 +141,13 @@ function App() {
                 max="10"
                 step="1"
                 value={ratings[activePillar] ?? 5}
+                className={ratings[activePillar] ? "" : "is-unrated"}
                 onChange={(event) => updateRating(activePillar, event.target.value)}
-                style={{ "--range-colour": ratings[activePillar] ? getColour(ratings[activePillar]) : "#1F5A92" }}
+                onClick={(event) => { if (!ratings[activePillar]) updateRating(activePillar, event.currentTarget.value); }}
+                style={{ "--range-colour": ratings[activePillar] ? getColour(ratings[activePillar]) : "#1F5A92", "--pct": ratings[activePillar] ? `${((ratings[activePillar] - 1) / 9) * 100}%` : "0%" }}
               />
               <div className="range-labels"><span>1</span><span>5</span><span>10</span></div>
+              {!ratings[activePillar] && <p className="slider-hint">Select a number on the slider to rate {activePillar}.</p>}
             </div>
           </div>
 
@@ -156,11 +162,12 @@ function App() {
           {!allRated && <p className="download-note">Rate all six pillars to enable your PDF download.</p>}
           {allRated && <p className="download-note ready"><CheckCircle2 size={15} /> Your assessment is ready to download.</p>}
         </div>
+      </div>
       </section>
 
-      <section className="content-section results-section">
+      <section className="band band-white">
+      <div className="band-inner">
         <div className="section-heading">
-          <span className="section-kicker">REFLECT AND REFOCUS</span>
           <h2>What Your Results Mean</h2>
           <p>
             Your assessment provides a snapshot of how satisfied you currently feel across the six pillars of your life.
@@ -172,18 +179,18 @@ function App() {
           <p>Download your assessment and revisit it periodically to reflect on your progress and how your priorities may have changed.</p>
         </div>
         <p className="closing-line">You don't need to rebuild everything at once. One small win at a time.</p>
+      </div>
       </section>
 
-      <section className="final-cta">
-        <div>
-          <span className="section-kicker">TAKE THE NEXT STEP</span>
+      <section className="band band-cta final-cta">
+        <div className="band-inner">
           <h2>Not Sure Where to Start?</h2>
           <p>Together, we can explore your results and identify what matters most to you right now.</p>
-        </div>
         {/* Replace the placeholder URL with Robert's approved booking link before launch. */}
         <a className="button button-cta" href="#" onClick={(event) => event.preventDefault()}>
           Book a Win Streak Strategy Call
         </a>
+        </div>
       </section>
 
       <div className="pdf-report" ref={reportRef} aria-hidden="true">

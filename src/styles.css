@@ -68,16 +68,33 @@ input[type="range"] { width: 100%; accent-color: var(--range-colour); cursor: po
 .final-cta h2 { font-family: "Instrument Serif", serif; font-weight: 400; text-transform: uppercase; font-size: clamp(36px, 5.5vw, 64px); line-height: 1; letter-spacing: 0; margin: 0 0 20px; }
 .final-cta p { color: #222222; font-size: clamp(17px, 2.4vw, 22px); line-height: 1.6; max-width: 700px; margin: 0 auto 32px; }
 .button-cta { flex: 0 0 auto; color: #fff; background: #1f5a92; min-height: 52px; padding: 0 34px; }
-.pdf-report { position: fixed; left: -10000px; top: 0; width: 760px; padding: 44px; background: #fff; color: #26364a; }
-.pdf-logo { display: block; width: 300px; max-height: 95px; object-fit: contain; object-position: left center; margin-bottom: 28px; }
-.pdf-report h1 { font-size: 30px; margin-bottom: 8px; }
-.pdf-date, .pdf-description { color: #657180; font-size: 13px; margin-bottom: 8px; }
-.pdf-results { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 26px; margin-top: 36px; }
-.pdf-result-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; font-size: 14px; }
+/* PDF report: fixed pixel sizes with the same shape as A4, so it looks identical from any device */
+.pdf-report { position: fixed; left: -10000px; top: 0; width: 760px; height: 1075px; padding: 48px 56px 36px; display: flex; flex-direction: column; background: #fff; color: #222222; text-align: center; }
+.pdf-report h1, .pdf-report h2 { color: #1f5a92; font-family: "Instrument Serif", serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0; line-height: 1.1; }
+.pdf-report h1 { font-size: 40px; margin: 0 0 8px; }
+.pdf-report h2 { font-size: 27px; margin: 0; }
+.pdf-report p { margin: 0; }
+.pdf-date { color: #657180; font-size: 13px; }
+.pdf-results { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; margin-top: 24px; }
+.pdf-result-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; line-height: 24px; }
+.pdf-result-heading img { width: 24px; height: 24px; }
 .pdf-result-heading b { margin-left: auto; font-size: 17px; }
 .pdf-track { height: 12px; background: #e7e8e5; border-radius: 20px; overflow: hidden; }
 .pdf-track-fill { height: 100%; border-radius: 20px; }
-.pdf-footer { margin: 42px 0 0; padding-top: 18px; border-top: 1px solid #e6e8e5; color: #357b58; font-size: 13px; font-weight: 600; }
+.pdf-scale { display: flex; justify-content: space-between; margin-top: 16px; color: #657180; font-size: 11px; }
+.pdf-reflection { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e6e8e5; text-align: left; }
+.pdf-reflection h2 { text-align: center; }
+.pdf-question { margin-top: 14px; }
+.pdf-question p { font-size: 13px; font-weight: 600; }
+.pdf-line { height: 23px; border-bottom: 1px solid #cfd3d1; }
+.pdf-report .pdf-closing { margin-top: 22px; color: #357b58; font-size: 16px; font-weight: 600; }
+.pdf-cta { display: flex; flex-direction: column; align-items: center; margin-top: 20px; padding: 20px 24px 16px; border-radius: 16px; background: #f6f4f0; }
+.pdf-cta p { margin: 6px 0 14px; font-size: 12.5px; }
+.pdf-button { display: block; padding: 11px 28px; border-radius: 999px; background: #1f5a92; color: #fff; font-size: 13px; font-weight: 600; line-height: 20px; }
+.pdf-url { margin-top: 8px; color: #1f5a92; font-size: 11px; }
+.pdf-brand { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: auto; padding-top: 14px; }
+.pdf-brand img { width: 155px; }
+.pdf-brand span { color: #1f5a92; font-size: 12px; font-weight: 600; }
 @media (max-width: 900px) {
   .pillar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pillar-card { min-height: 220px; }
@@ -96,7 +113,6 @@ input[type="range"] { width: 100%; accent-color: var(--range-colour); cursor: po
   .assessment-actions { align-items: stretch; flex-direction: column-reverse; }
   .button { width: 100%; }
   .download-note { justify-content: center; text-align: center; }
-  .pdf-report { width: 680px; }
 }
 
 /* Draft 2: completion indicator stays right-aligned without the panel heading */

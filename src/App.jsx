@@ -98,7 +98,7 @@ function App() {
           </div>
 
           <div className={`pillar-grid ${allRated ? "all-rated" : ""}`}>
-            {pillars.map(({ name, Icon }) => {
+            {pillars.map(({ name }) => {
               const rating = ratings[name];
               const selected = activePillar === name;
               const colour = rating ? getColour(rating) : "#d9d9d5";
@@ -112,14 +112,22 @@ function App() {
                   aria-label={`${name}${rating ? `, rated ${rating} out of 10` : ", not rated"}`}
                 >
                   <div className="pillar-fill" style={{ height: `${rating ? rating * 10 : 0}%`, backgroundColor: colour }} />
-                  <div className="pillar-content">
-                    <Icon className="pillar-icon" strokeWidth={1.8} aria-hidden="true" />
-                    <span className="pillar-name">{name}</span>
-                    <strong key={rating ?? "none"} className={`pillar-rating ${rating ? "has-rating" : ""}`}>
-                      {rating ?? "—"}
-                    </strong>
-                    <span className="pillar-caption">{rating ? "out of 10" : "Select to rate"}</span>
-                  </div>
+                  {/* The white copy is clipped to the fill, so text and icon stay legible at every level */}
+                  {["base", "on-fill"].map((layer) => (
+                    <div
+                      className={`pillar-content pillar-content-${layer}`}
+                      key={layer}
+                      aria-hidden="true"
+                      style={layer === "on-fill" ? { clipPath: `inset(${100 - (rating ?? 0) * 10}% 0 0 0)` } : undefined}
+                    >
+                      <span className="pillar-icon" style={{ "--icon": `url("/${encodeURIComponent(name)}%20Icon.png")` }} />
+                      <span className="pillar-name">{name}</span>
+                      <strong key={rating ?? "none"} className={`pillar-rating ${rating ? "has-rating" : ""}`}>
+                        {rating ?? "—"}
+                      </strong>
+                      <span className="pillar-caption">{rating ? "out of 10" : "Select to rate"}</span>
+                    </div>
+                  ))}
                 </button>
               );
             })}

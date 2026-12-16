@@ -2,18 +2,58 @@ import React, { useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
 import {
-  Heart, House, UsersRound, BriefcaseBusiness, Wallet, Compass,
   RotateCcw, Download, CheckCircle2
 } from "lucide-react";
 
 const pillars = [
-  { name: "Health", Icon: Heart },
-  { name: "Home Life", Icon: House },
-  { name: "Relationships", Icon: UsersRound },
-  { name: "Career", Icon: BriefcaseBusiness },
-  { name: "Finances", Icon: Wallet },
-  { name: "Personal Life", Icon: Compass },
+  "Health", "Home Life", "Relationships", "Career", "Finances", "Personal Life",
+].map((name) => ({ name, icon: `/${encodeURIComponent(name)}%20Icon.png` }));
+
+// Confirm this is the correct booking page before launch.
+const BOOKING_URL = "https://calendar.app.google/Prtrgbvwg7ScD4Cz7";
+const SITE_URL = "https://rehealthdads.com/";
+
+const reflectionQuestions = [
+  "Which pillar deserves my attention right now?",
+  "Why is this area important to me?",
+  "What is one small win I can work towards?",
 ];
+
+// The supplied icons are white with uneven padding: recolour them blue and trim for the PDF
+const tintIcon = (src) => new Promise((resolve, reject) => {
+  const image = new Image();
+  image.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let left = canvas.width, top = canvas.height, right = 0, bottom = 0;
+    for (let y = 0; y < canvas.height; y += 1) {
+      for (let x = 0; x < canvas.width; x += 1) {
+        if (data[(y * canvas.width + x) * 4 + 3] > 23) {
+          left = Math.min(left, x); right = Math.max(right, x);
+          top = Math.min(top, y); bottom = Math.max(bottom, y);
+        }
+      }
+    }
+    context.globalCompositeOperation = "source-in";
+    context.fillStyle = "#1F5A92";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const size = Math.max(right - left, bottom - top) + 1;
+    const icon = document.createElement("canvas");
+    icon.width = 96;
+    icon.height = 96;
+    const scale = 96 / size;
+    const width = (right - left + 1) * scale;
+    const height = (bottom - top + 1) * scale;
+    icon.getContext("2d").drawImage(canvas, left, top, right - left + 1, bottom - top + 1, (96 - width) / 2, (96 - height) / 2, width, height);
+    resolve(icon.toDataURL("image/png"));
+  };
+  image.onerror = reject;
+  image.src = src;
+});
 
 const getColour = (rating) => {
   if (rating <= 3) return "#B87333";
@@ -45,21 +85,29 @@ function App() {
   const downloadPDF = async () => {
     if (!allRated || !reportRef.current) return;
     try {
-      const canvas = await html2canvas(reportRef.current, {
+      const report = reportRef.current;
+      await Promise.all([...report.querySelectorAll("img[data-icon]")].map(async (img) => {
+        img.src = await tintIcon(img.dataset.icon);
+        await img.decode();
+      }));
+      await document.fonts.ready;
+      const canvas = await html2canvas(report, {
         scale: 2,
         backgroundColor: "#ffffff",
         useCORS: true,
       });
-      const image = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 12;
-      // Scale proportionally so the report is never stretched or cropped
-      const ratio = Math.min((pageWidth - margin * 2) / canvas.width, (pageHeight - margin * 2) / canvas.height);
-      const imageWidth = canvas.width * ratio;
-      const imageHeight = canvas.height * ratio;
-      pdf.addImage(image, "PNG", (pageWidth - imageWidth) / 2, margin, imageWidth, imageHeight);
+      // The report has the same shape as A4, so it fills exactly one page
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
+      // The page is an image, so lay clickable areas over the button and web addresses
+      const bounds = report.getBoundingClientRect();
+      const mm = pageWidth / bounds.width;
+      report.querySelectorAll("[data-link]").forEach((element) => {
+        const box = element.getBoundingClientRect();
+        pdf.link((box.left - bounds.left) * mm, (box.top - bounds.top) * mm, box.width * mm, box.height * mm, { url: element.dataset.link });
+      });
       pdf.save("ReHealth-ReBuild-Assessment.pdf");
     } catch (error) {
       console.error("PDF generation failed", error);
@@ -194,31 +242,54 @@ function App() {
         <div className="band-inner">
           <h2>Not Sure Where to Start?</h2>
           <p>Together, we can explore your results and identify what matters most to you right now.</p>
-        {/* Replace the placeholder URL with Robert's approved booking link before launch. */}
-        <a className="button button-cta" href="#" onClick={(event) => event.preventDefault()}>
+        <a className="button button-cta" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
           Book a Win Streak Strategy Call
         </a>
         </div>
       </section>
 
       <div className="pdf-report" ref={reportRef} aria-hidden="true">
-        <img className="pdf-logo" src="/rehealth-dads-logo.png" alt="" />
-        <h1>ReHealth ReBuild Assessment</h1>
+        <h1>ReHealth ReBuild Assessment Results</h1>
         <p className="pdf-date">Assessment date: {assessmentDate}</p>
-        <p className="pdf-description">Your personal snapshot across the six pillars of life.</p>
+
         <div className="pdf-results">
-          {pillars.map(({ name, Icon }) => {
+          {pillars.map(({ name, icon }) => {
             const rating = ratings[name];
             const colour = getColour(rating);
             return (
               <div className="pdf-result" key={name}>
-                <div className="pdf-result-heading"><Icon size={21} color="#1F5A92" /><strong>{name}</strong><b style={{ color: colour }}>{rating}/10</b></div>
+                <div className="pdf-result-heading"><img data-icon={icon} alt="" /><strong>{name}</strong><b style={{ color: colour }}>{rating}/10</b></div>
                 <div className="pdf-track"><div className="pdf-track-fill" style={{ width: `${rating * 10}%`, backgroundColor: colour }} /></div>
               </div>
             );
           })}
         </div>
-        <p className="pdf-footer">You don't need to rebuild everything at once. One small win at a time.</p>
+        <div className="pdf-scale"><span>1: Far from where I want to be</span><span>10: Exactly where I want to be</span></div>
+
+        <div className="pdf-reflection">
+          <h2>Personal Reflection</h2>
+          {reflectionQuestions.map((question) => (
+            <div className="pdf-question" key={question}>
+              <p>{question}</p>
+              <div className="pdf-line" />
+              <div className="pdf-line" />
+            </div>
+          ))}
+        </div>
+
+        <p className="pdf-closing">You don't need to rebuild everything at once. One small win at a time.</p>
+
+        <div className="pdf-cta">
+          <h2>Not Sure Where to Start?</h2>
+          <p>Together, we can explore your results and identify what matters most to you right now.</p>
+          <span className="pdf-button" data-link={BOOKING_URL}>Book a Win Streak Strategy Call</span>
+          <span className="pdf-url" data-link={BOOKING_URL}>{BOOKING_URL}</span>
+        </div>
+
+        <div className="pdf-brand">
+          <img src="/Vertical_Logo_with_Black_Tagline.png" alt="" />
+          <span data-link={SITE_URL}>rehealthdads.com</span>
+        </div>
       </div>
     </main>
   );

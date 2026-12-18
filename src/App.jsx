@@ -9,9 +9,7 @@ const pillars = [
   "Health", "Home Life", "Relationships", "Career", "Finances", "Personal Life",
 ].map((name) => ({ name, icon: `/${encodeURIComponent(name)}%20Icon.png` }));
 
-// Confirm this is the correct booking page before launch.
 const BOOKING_URL = "https://calendar.app.google/Prtrgbvwg7ScD4Cz7";
-const SITE_URL = "https://rehealthdads.com/";
 
 const reflectionQuestions = [
   "Which pillar deserves my attention right now?",
@@ -101,7 +99,7 @@ function App() {
       const pageHeight = pdf.internal.pageSize.getHeight();
       // The report has the same shape as A4, so it fills exactly one page
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
-      // The page is an image, so lay clickable areas over the button and web addresses
+      // The page is an image, so lay a clickable area over the button
       const bounds = report.getBoundingClientRect();
       const mm = pageWidth / bounds.width;
       report.querySelectorAll("[data-link]").forEach((element) => {
@@ -268,27 +266,20 @@ function App() {
 
         <div className="pdf-reflection">
           <h2>Personal Reflection</h2>
+          <p>As you reflect on your results, consider the following questions:</p>
           {reflectionQuestions.map((question) => (
-            <div className="pdf-question" key={question}>
-              <p>{question}</p>
-              <div className="pdf-line" />
-              <div className="pdf-line" />
-            </div>
+            <p className="pdf-question" key={question}>{question}</p>
           ))}
         </div>
-
-        <p className="pdf-closing">You don't need to rebuild everything at once. One small win at a time.</p>
 
         <div className="pdf-cta">
           <h2>Not Sure Where to Start?</h2>
           <p>Together, we can explore your results and identify what matters most to you right now.</p>
           <span className="pdf-button" data-link={BOOKING_URL}>Book a Win Streak Strategy Call</span>
-          <span className="pdf-url" data-link={BOOKING_URL}>{BOOKING_URL}</span>
         </div>
 
         <div className="pdf-brand">
           <img src="/Vertical_Logo_with_Black_Tagline.png" alt="" />
-          <span data-link={SITE_URL}>rehealthdads.com</span>
         </div>
       </div>
     </main>
